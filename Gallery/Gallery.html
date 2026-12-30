@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gallery | Meadow Haven</title>
+    <link rel="stylesheet" href="../shared.css">
+    <link rel="stylesheet" href="gallery.css">
+</head>
+<body class="page-gallery">
+    <header class="site-header">
+        <div class="header-inner">
+            <a class="brand-block" href="../Home/Homepage.html">
+                <span class="brand-mark">Farm House Escape</span>
+                <h1 class="brand-name">Meadow Haven</h1>
+            </a>
+            <nav class="site-nav" aria-label="Main navigation">
+                <a href="../Home/Homepage.html">Home</a>
+                <a href="../About/About.html">About</a>
+                <a href="../BookNow/Book.html">Stay Options</a>
+                <a class="is-active" href="../Gallery/Gallery.html">Gallery</a>
+                <a href="../Reviews/Reviews.html">Reviews</a>
+                <a class="nav-cta" href="../BookNow/Button/Button.html">Booking Form</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="page-shell">
+        <section class="page-intro gallery-intro">
+            <div>
+                <span class="eyebrow">Image gallery</span>
+                <h2 class="section-title">Explore the mood, spaces, and scenery before you book.</h2>
+                <p class="section-copy">The gallery now loads from backend data, replacing the hardcoded image tiles from the earlier version. This makes the page easier to update and more realistic for a full booking platform.</p>
+            </div>
+        </section>
+
+        <p id="gallery-status" class="section-status" aria-live="polite">Loading gallery images...</p>
+
+        <section id="gallery-grid" class="gallery-grid"></section>
+
+        <div class="gallery-cta">
+            <a class="button" href="../BookNow/Button/Button.html">Reserve This Experience</a>
+        </div>
+    </main>
+
+    <footer class="page-footer">
+        <div class="footer-card">
+            <div>
+                <strong>Want to hear what guests say about the stay?</strong>
+                <p>The review page is also repaired and now links cleanly with the rest of the site.</p>
+            </div>
+            <a class="button" href="../Reviews/Reviews.html">Read Reviews</a>
+        </div>
+    </footer>
+
+    <script src="gallery.js"></script>
+</body>
+</html>

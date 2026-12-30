@@ -1,0 +1,182 @@
+.reviews-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+}
+
+.review-intro {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 40px;
+    align-items: center;
+}
+
+/* Animations for intro */
+@keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.review-intro > div:first-child {
+    animation: fadeSlideUp 0.8s ease-out forwards;
+}
+
+.review-hero {
+    position: relative;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: 0 30px 60px rgba(16, 39, 35, 0.2);
+    transform: translateY(0);
+    transition: transform 0.4s ease, box-shadow 0.4s ease;
+    animation: fadeSlideUp 0.8s ease-out 0.2s forwards;
+    opacity: 0;
+}
+
+.review-hero:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 40px 80px rgba(16, 39, 35, 0.3);
+}
+
+.review-hero img {
+    min-height: 400px;
+    transform: scale(1.02);
+    transition: transform 0.8s ease;
+}
+
+.review-hero:hover img {
+    transform: scale(1.05);
+}
+
+.review-hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(16, 39, 35, 0.4) 0%, transparent 50%);
+    pointer-events: none;
+}
+
+/* The grid itself */
+.review-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 30px;
+}
+
+.review-grid .empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 60px 20px;
+    background: white;
+    border: 1px dashed var(--sage);
+    border-radius: var(--radius-lg);
+    color: var(--forest);
+    font-size: 1.1rem;
+}
+
+/* Enhancing the quote cards defined in shared.css for this specific page */
+.review-grid .quote-card {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    top: 0;
+    transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+    opacity: 0;
+    animation: fadeSlideUp 0.6s ease-out forwards;
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.6);
+}
+
+/* Staggered animation for cards */
+.review-grid .quote-card:nth-child(1) { animation-delay: 0.1s; }
+.review-grid .quote-card:nth-child(2) { animation-delay: 0.2s; }
+.review-grid .quote-card:nth-child(3) { animation-delay: 0.3s; }
+.review-grid .quote-card:nth-child(4) { animation-delay: 0.4s; }
+.review-grid .quote-card:nth-child(5) { animation-delay: 0.5s; }
+.review-grid .quote-card:nth-child(6) { animation-delay: 0.6s; }
+
+.review-grid .quote-card:hover {
+    transform: translateY(-10px) scale(1.02);
+    box-shadow: 0 25px 50px rgba(16, 39, 35, 0.15);
+    z-index: 2;
+    background: rgba(255, 255, 255, 1);
+}
+
+.review-grid .quote-image {
+    height: 220px;
+    object-fit: cover;
+    transition: transform 0.5s ease, filter 0.5s ease;
+    filter: brightness(0.95);
+}
+
+.review-grid .quote-card:hover .quote-image {
+    transform: scale(1.05);
+    filter: brightness(1.05);
+}
+
+.review-grid .quote-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 0 24px 24px;
+}
+
+.review-grid .quote-badge {
+    box-shadow: 0 8px 20px rgba(24, 60, 55, 0.2);
+    transition: transform 0.3s ease, background-color 0.3s ease;
+}
+
+.review-grid .quote-card:hover .quote-badge {
+    transform: scale(1.1) rotate(-5deg);
+    background-color: var(--accent);
+}
+
+.review-grid p {
+    flex: 1;
+    font-style: italic;
+    color: var(--forest-deep);
+    font-size: 1.05rem;
+    line-height: 1.7;
+    margin-bottom: 20px;
+}
+
+.review-grid .quote-footer {
+    padding-top: 16px;
+    border-top: 1px solid rgba(24, 60, 55, 0.1);
+    align-items: center;
+}
+
+.review-grid .quote-footer strong {
+    color: var(--forest-deep);
+    font-size: 1.05rem;
+}
+
+/* Glassmorphism subtle touches for status */
+#review-status {
+    padding: 10px 20px;
+    background: rgba(255,255,255,0.6);
+    border-radius: 999px;
+    display: inline-block;
+    backdrop-filter: blur(5px);
+    border: 1px solid rgba(255,255,255,0.8);
+    font-weight: 500;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+}
+
+@media (max-width: 980px) {
+    .review-intro {
+        grid-template-columns: 1fr;
+    }
+    .review-hero img {
+        min-height: 280px;
+    }
+    .review-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .review-grid {
+        grid-template-columns: 1fr;
+    }
+}

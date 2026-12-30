@@ -1,0 +1,54 @@
+[
+  {
+    "id": "sunrise-field-house",
+    "title": "Sunrise Field House",
+    "guests": "4 guests",
+    "description": "Ideal for families who want a bright poolside stay with panoramic farmland views and private outdoor seating.",
+    "meta": [
+      "2 nights minimum",
+      "Breakfast included"
+    ],
+    "price": "$219 / night",
+    "image": "../Images/download (1).jpg",
+    "alt": "Field house with pool and landscaped lawn"
+  },
+  {
+    "id": "palm-grove-cottage",
+    "title": "Palm Grove Cottage",
+    "guests": "2 guests",
+    "description": "A compact countryside stay surrounded by palms, kitchen-garden views, and a peaceful walking trail.",
+    "meta": [
+      "Perfect for couples",
+      "Garden-facing porch"
+    ],
+    "price": "$169 / night",
+    "image": "../Images/download (2).jpg",
+    "alt": "Cottage with palms and open green farm land"
+  },
+  {
+    "id": "palm-path-retreat",
+    "title": "Palm Path Retreat",
+    "guests": "3 guests",
+    "description": "A tucked-away cottage with shaded garden paths, quiet lounge corners, and a slower pace for extended stays.",
+    "meta": [
+      "Nature-facing deck",
+      "Bonfire area"
+    ],
+    "price": "$189 / night",
+    "image": "../Images/pexels-richhunterrice-2416472.jpg",
+    "alt": "Wooden cottage with tropical landscape"
+  },
+  {
+    "id": "nordic-meadow-house",
+    "title": "Nordic Meadow House",
+    "guests": "5 guests",
+    "description": "Clean lines, generous daylight, and extra room for small groups looking for a private countryside reset.",
+    "meta": [
+      "Spacious family plan",
+      "Scenic evening views"
+    ],
+    "price": "$239 / night",
+    "image": "../Images/pexels-trygve-finkelsen-1500241-2893177.jpg",
+    "alt": "Red countryside home under a bright sky"
+  }
+]

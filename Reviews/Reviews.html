@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reviews | Meadow Haven</title>
+    <link rel="stylesheet" href="../shared.css">
+    <link rel="stylesheet" href="reviews.css">
+</head>
+<body class="page-reviews">
+    <header class="site-header">
+        <div class="header-inner">
+            <a class="brand-block" href="../Home/Homepage.html">
+                <span class="brand-mark">Farm House Escape</span>
+                <h1 class="brand-name">Meadow Haven</h1>
+            </a>
+            <nav class="site-nav" aria-label="Main navigation">
+                <a href="../Home/Homepage.html">Home</a>
+                <a href="../About/About.html">About</a>
+                <a href="../BookNow/Book.html">Stay Options</a>
+                <a href="../Gallery/Gallery.html">Gallery</a>
+                <a class="is-active" href="../Reviews/Reviews.html">Reviews</a>
+                <a class="nav-cta" href="../BookNow/Button/Button.html">Booking Form</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="page-shell reviews-shell">
+        <section class="page-intro review-intro">
+            <div>
+                <span class="eyebrow">Guest reviews</span>
+                <h2 class="section-title">What guests remember most after a stay at Meadow Haven.</h2>
+                <p class="section-copy">This page now pulls review content from the backend instead of depending only on hardcoded HTML, which makes the project feel much closer to a real booking platform.</p>
+            </div>
+
+            <div class="media-frame review-hero">
+                <img src="../Images/gettyimages-183886840-612x612.jpg" alt="Poolside villa view at Meadow Haven">
+            </div>
+        </section>
+
+        <p id="review-status" class="section-status" aria-live="polite">Loading guest reviews...</p>
+
+        <section id="review-grid" class="card-grid review-grid"></section>
+    </main>
+
+    <footer class="page-footer">
+        <div class="footer-card">
+            <div>
+                <strong>Ready to make your own booking?</strong>
+                <p>The booking form now submits cleanly and shows an instant confirmation message.</p>
+            </div>
+            <a class="button" href="../BookNow/Button/Button.html">Open Booking Form</a>
+        </div>
+    </footer>
+
+    <script src="reviews.js"></script>
+</body>
+</html>

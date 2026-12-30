@@ -1,0 +1,17 @@
+.about-shell {
+    display: grid;
+    gap: 32px;
+}
+
+.tall-frame img {
+    min-height: 420px;
+    aspect-ratio: 4 / 5;
+}
+
+.surface-card .section-copy {
+    max-width: none;
+}
+
+.creator-card {
+    align-self: center;
+}

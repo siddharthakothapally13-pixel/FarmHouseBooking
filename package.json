@@ -1,0 +1,9 @@
+{
+  "name": "meadow-haven",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Meadow Haven farmhouse booking website with a lightweight Node backend",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

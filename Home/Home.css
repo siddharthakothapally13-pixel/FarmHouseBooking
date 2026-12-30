@@ -1,0 +1,136 @@
+.hero-section {
+    min-height: calc(100vh - 88px);
+    display: flex;
+    align-items: center;
+    color: #ffffff;
+    background:
+        linear-gradient(90deg, rgba(8, 24, 22, 0.84) 0%, rgba(8, 24, 22, 0.58) 45%, rgba(8, 24, 22, 0.24) 100%),
+        url("../Images/beautiful-rainbow-nature.jpg") center / cover no-repeat;
+}
+
+.hero-layout {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 28px;
+    align-items: end;
+}
+
+.hero-copy {
+    max-width: 640px;
+    padding: 76px 0 60px;
+}
+
+.hero-copy h2 {
+    margin: 0 0 18px;
+    color: #ffffff;
+    font-family: Georgia, "Palatino Linotype", serif;
+    font-size: clamp(2.5rem, 5vw, 5rem);
+    line-height: 1.02;
+}
+
+.hero-copy p {
+    margin: 0;
+    max-width: 58ch;
+    color: rgba(255, 255, 255, 0.86);
+    font-size: 1.08rem;
+    line-height: 1.75;
+}
+
+.hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 28px;
+}
+
+.highlight-panel {
+    align-self: center;
+    background: rgba(255, 253, 248, 0.92);
+}
+
+.panel-kicker {
+    margin: 0 0 18px;
+    color: var(--accent);
+    font-size: 0.88rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.panel-list {
+    display: grid;
+    gap: 18px;
+}
+
+.panel-list strong {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--forest-deep);
+    font-family: Georgia, "Palatino Linotype", serif;
+    font-size: 1.15rem;
+}
+
+.panel-list p,
+.panel-stat span {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.65;
+}
+
+.panel-stat {
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(24, 60, 55, 0.12);
+}
+
+.panel-stat strong {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--forest-deep);
+    font-family: Georgia, "Palatino Linotype", serif;
+    font-size: 2rem;
+}
+
+.home-sections {
+    display: grid;
+    gap: 32px;
+}
+
+.home-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.footer-card p {
+    margin: 8px 0 0;
+    color: rgba(255, 255, 255, 0.76);
+}
+
+@media (max-width: 980px) {
+    .hero-layout {
+        grid-template-columns: 1fr;
+        align-items: start;
+    }
+
+    .home-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .hero-section {
+        min-height: auto;
+    }
+
+    .hero-copy {
+        padding: 36px 0 10px;
+    }
+
+    .hero-copy h2 {
+        font-size: clamp(2.2rem, 11vw, 3.5rem);
+    }
+
+    .home-grid {
+        grid-template-columns: 1fr;
+    }
+}

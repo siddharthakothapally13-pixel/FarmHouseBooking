@@ -1,0 +1,56 @@
+[
+  {
+    "id": "arrival-rainbow",
+    "caption": "Arrival views with winding garden paths and a bright countryside backdrop.",
+    "image": "../Images/beautiful-rainbow-nature.jpg",
+    "alt": "Colorful farm house path with rainbow"
+  },
+  {
+    "id": "modern-house",
+    "caption": "Clean-lined architecture that adds a resort finish to the farm stay experience.",
+    "image": "../Images/download.jpg",
+    "alt": "Modern house exterior at dusk"
+  },
+  {
+    "id": "deck-dining",
+    "caption": "Outdoor dining areas designed for long breakfasts and sunset conversations.",
+    "image": "../Images/gettyimages-173928784-612x612.jpg",
+    "alt": "Open-air deck dining by the water"
+  },
+  {
+    "id": "pool-villa",
+    "caption": "Water-facing relaxation spaces that make the evenings feel slower and more luxurious.",
+    "image": "../Images/gettyimages-183886840-612x612.jpg",
+    "alt": "Infinity pool beside a coastal villa"
+  },
+  {
+    "id": "courtyard-palms",
+    "caption": "Welcoming shared spaces with natural light, palms, and a polished resort-style finish.",
+    "image": "../Images/gettyimages-838103468-612x612.jpg",
+    "alt": "Bright interior courtyard with palms"
+  },
+  {
+    "id": "evening-courtyard",
+    "caption": "Evening-ready courtyards that glow warmly after sunset settles over the property.",
+    "image": "../Images/gettyimages-988013664-612x612.jpg",
+    "alt": "Elegant farmhouse exterior in the evening"
+  },
+  {
+    "id": "sunset-villa",
+    "caption": "Signature sunset scenes that anchor the premium side of the stay collection.",
+    "image": "../Images/1f6cc278b1457bcefc82b4d1eb044490.jpg",
+    "alt": "Sunset villa with infinity pool and tropical setting"
+  },
+  {
+    "id": "colorful-cottages",
+    "caption": "Playful architectural details that keep the full experience visually memorable.",
+    "image": "../Images/pexels-pixabay-534124.jpg",
+    "alt": "Colorful cottage row"
+  },
+  {
+    "id": "rustic-textures",
+    "caption": "Rustic textures and farm house materials that balance the polished resort moments.",
+    "image": "../Images/pexels-grizzlybear-619873.jpg",
+    "alt": "Rustic red farmhouse with stacked wood outside"
+  }
+]

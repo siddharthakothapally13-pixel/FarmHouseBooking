@@ -1,0 +1,10 @@
+data/bookings.json*
+.env*
+*.log
+*.zip
+*.docx
+node_modules/
+backend-previews/
+chrome-profile*/
+.vscode/
+.DS_Store

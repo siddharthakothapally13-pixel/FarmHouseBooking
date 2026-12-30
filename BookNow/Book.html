@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stay Options | Meadow Haven</title>
+    <link rel="stylesheet" href="../shared.css">
+    <link rel="stylesheet" href="book.css">
+</head>
+<body class="page-book">
+    <header class="site-header">
+        <div class="header-inner">
+            <a class="brand-block" href="../Home/Homepage.html">
+                <span class="brand-mark">Farm House Escape</span>
+                <h1 class="brand-name">Meadow Haven</h1>
+            </a>
+            <nav class="site-nav" aria-label="Main navigation">
+                <a href="../Home/Homepage.html">Home</a>
+                <a href="../About/About.html">About</a>
+                <a class="is-active" href="../BookNow/Book.html">Stay Options</a>
+                <a href="../Gallery/Gallery.html">Gallery</a>
+                <a href="../Reviews/Reviews.html">Reviews</a>
+                <a class="nav-cta" href="Button/Button.html">Booking Form</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="page-shell">
+        <section class="page-intro book-intro">
+            <div>
+                <span class="eyebrow">Stay options</span>
+                <h2 class="section-title">Reserve the farm house style that fits your weekend best.</h2>
+                <p class="section-copy">Every card below now includes a working local image, clearer stay information, and a direct button to the booking form so the full model is easy to test.</p>
+            </div>
+        </section>
+
+        <div class="search-panel">
+            <span>Search</span>
+            <input id="stay-search" type="search" placeholder="Try: family stay, pool view, garden cottage">
+        </div>
+
+        <p id="stay-status" class="section-status" aria-live="polite">Loading live stay options...</p>
+
+        <section id="stay-grid" class="card-grid stay-grid"></section>
+
+        <section class="surface-card booking-note">
+            <h3 class="card-title">Need help choosing a stay?</h3>
+            <p class="section-copy">Use the booking form to share your dates, guest count, and any special requests. This page now loads its stay cards from the backend, so the website is no longer relying only on static HTML.</p>
+            <a class="button" href="Button/Button.html">Go to Booking Form</a>
+        </section>
+    </main>
+
+    <footer class="page-footer">
+        <div class="footer-card">
+            <div>
+                <strong>Want to compare the spaces visually first?</strong>
+                <p>The gallery page now uses the provided image collection throughout the full layout.</p>
+            </div>
+            <a class="button" href="../Gallery/Gallery.html">Open Gallery</a>
+        </div>
+    </footer>
+
+    <script src="book.js"></script>
+</body>
+</html>

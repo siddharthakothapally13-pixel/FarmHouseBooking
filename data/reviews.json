@@ -1,0 +1,35 @@
+[
+  {
+    "id": "aarav-rao",
+    "initials": "AR",
+    "rating": "5 / 5 stay rating",
+    "quote": "The property felt peaceful from the first evening. We spent sunrise on the lawn, had breakfast outdoors, and loved how polished the whole place looked without losing the farm house feel.",
+    "name": "Aarav Rao",
+    "location": "Hyderabad, India",
+    "date": "October 2026",
+    "image": "../Images/gettyimages-173928784-612x612.jpg",
+    "alt": "Outdoor dining area at the farm house"
+  },
+  {
+    "id": "meera-shah",
+    "initials": "MS",
+    "rating": "5 / 5 stay rating",
+    "quote": "We booked for a family weekend and ended up staying longer in spirit. The evening lighting, the veranda seating, and the open layout made it feel easy to slow down together.",
+    "name": "Meera Shah",
+    "location": "Bengaluru, India",
+    "date": "November 2026",
+    "image": "../Images/gettyimages-988013664-612x612.jpg",
+    "alt": "Farmhouse exterior at dusk"
+  },
+  {
+    "id": "riya-kapoor",
+    "initials": "RK",
+    "rating": "4.8 / 5 stay rating",
+    "quote": "The gallery convinced us to book, and the actual stay looked every bit as beautiful. The booking flow was simple, and the spaces were comfortable enough for both work and rest.",
+    "name": "Riya Kapoor",
+    "location": "Chennai, India",
+    "date": "December 2026",
+    "image": "../Images/1f6cc278b1457bcefc82b4d1eb044490.jpg",
+    "alt": "Sunset resort villa with infinity pool"
+  }
+]

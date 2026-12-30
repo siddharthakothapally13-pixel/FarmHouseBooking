@@ -1,0 +1,25 @@
+.page-gallery .page-shell {
+    display: grid;
+    gap: 30px;
+}
+
+.gallery-intro {
+    text-align: center;
+}
+
+.gallery-intro .section-copy {
+    margin: 0 auto;
+}
+
+.gallery-card img {
+    aspect-ratio: 5 / 4;
+}
+
+.gallery-grid .empty-state {
+    grid-column: 1 / -1;
+}
+
+.gallery-cta {
+    display: flex;
+    justify-content: center;
+}
