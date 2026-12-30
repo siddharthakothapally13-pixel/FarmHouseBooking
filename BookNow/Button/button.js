@@ -9,8 +9,34 @@ if (bookingForm && bookingStatus && submitButton) {
     const guests = document.getElementById("guests");
     const summary = document.getElementById("stay-summary");
     let stays = [];
+    let checkVersion = 0;
+    let timer;
+    let saving = false;
+
+    async function availability(property, nights, version) {
+        const query = new URLSearchParams({ stayType:property.title, checkIn:arrival.value, checkOut:departure.value });
+        const total = nights * Number(property.price.match(/[0-9]+/)[0]);
+        try {
+            const response = await fetch("/api/availability?" + query, { cache:"no-store" });
+            const data = await response.json();
+            if (version !== checkVersion) return;
+            if (!response.ok) throw Error();
+            summary.textContent = data.available
+                ? "Available to request · " + nights + (nights === 1 ? " night" : " nights") + " · $" + total.toLocaleString("en-US") + " estimated"
+                : "Already reserved. Choose another stay or different dates.";
+            submitButton.disabled = saving || !data.available;
+        } catch {
+            if (version === checkVersion) {
+                summary.textContent = "Live check unavailable. We’ll verify the dates when you submit.";
+                submitButton.disabled = saving;
+            }
+        }
+    }
 
     function updateOptions() {
+        const version = ++checkVersion;
+        clearTimeout(timer);
+        submitButton.disabled = saving || !stays.length;
         const property = stays.find(item => item.title === stay.value);
         const minimum = property?.minimumNights || 1;
         arrival.min = new Date().toISOString().slice(0, 10);
@@ -23,6 +49,12 @@ if (bookingForm && bookingStatus && submitButton) {
         summary.textContent = property
             ? property.guests + " maximum · " + minimum + " night minimum · " + property.price
             : "";
+        const nights = (Date.parse(departure.value) - start) / 86400000;
+        if (property && arrival.value >= arrival.min && nights >= minimum) {
+            summary.textContent = "Checking your dates…";
+            submitButton.disabled = true;
+            timer = setTimeout(() => availability(property, nights, version), 180);
+        }
     }
 
     async function loadOptions() {
@@ -43,10 +75,13 @@ if (bookingForm && bookingStatus && submitButton) {
 
     stay.addEventListener("change", updateOptions);
     arrival.addEventListener("change", updateOptions);
+    departure.addEventListener("change", updateOptions);
     loadOptions();
     bookingForm.addEventListener("submit", async (event) => {
         event.preventDefault();
 
+        if (saving || submitButton.disabled) return;
+        saving = true;
         const formData = new FormData(bookingForm);
         const payload = {
             guestName: formData.get("guest-name"),
@@ -85,7 +120,8 @@ if (bookingForm && bookingStatus && submitButton) {
             bookingStatus.classList.add("is-error");
             bookingStatus.textContent = error.message;
         } finally {
-            submitButton.disabled = false;
+            saving = false;
+            updateOptions();
         }
     });
 }

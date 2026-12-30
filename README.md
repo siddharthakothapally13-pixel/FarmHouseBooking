@@ -1,71 +1,52 @@
 # Meadow Haven · FarmHouseBooking
 
-Browse four farmhouse stays, search by amenity, view photos and reviews, and request dates. A guest receives a reference immediately. The owner reviews each request privately and contacts the guest manually. No payment processing or automated email is included.
+Guests can compare four stays, check dates and guest limits, see a nightly estimate and send a booking request. The owner can search reservations, filter by status, read special requests and confirm, decline or cancel stays.
 
-![Farmhouse and pool at sunset](Images/download%20%281%29.jpg)
+![Farmhouse and pool](Images/download%20%281%29.jpg)
 
-## Run on your computer
+## Run locally
 
-Use Node.js 24 with npm. The app uses built-in modules including SQLite, so there are no packages to install.
+Install Node.js 24 with npm. No additional packages are required.
 
 ```sh
 git clone https://github.com/siddharthakothapally13-pixel/FarmHouseBooking.git
 cd FarmHouseBooking
-npm test
-npm start
+npm run local
 ```
 
-Open [127.0.0.1:3000](http://127.0.0.1:3000). Local HTTP listens only on the loopback interface. Use the Node server because GitHub Pages and plain HTML previews cannot run the booking API.
+On Windows you can also extract the GitHub ZIP and double-click **Start-Windows.cmd**. Leave the terminal open. It prints a temporary local password on each launch.
 
-1. Open **Stay Options**, search for Palm Grove and select **Book Now**.
-2. Enter sample contact details, future arrival and departure dates, and up to two guests. Submit and save the full MH reference.
-3. Open a second terminal in the same directory. Run the owner commands below using the actual reference in place of MH-REFERENCE.
+- [Guest site](http://127.0.0.1:3000/) — choose **Stay Options**, pick a cottage, enter future dates and submit sample contact details.
+- [Owner dashboard](http://127.0.0.1:3000/owner) — sign in with the local email and password printed in the terminal. Confirm the sample request. Check the same dates again on the guest site to see the conflict.
+- [Server health](http://127.0.0.1:3000/api/health) — use this to check whether the server is running.
 
-## Manage bookings
+Opening the HTML directly or using GitHub Pages cannot run the backend. If your browser refuses the connection, check the terminal for startup errors and confirm port 3000 is available.
 
-```sh
-npm run bookings -- list
-npm run bookings -- show MH-REFERENCE
-npm run bookings -- confirm MH-REFERENCE
-```
+## Booking rules
 
-Use `decline` instead of `confirm` to reject a pending request. Use `cancel` to release a confirmed stay. The list shows dates and status. The show command reveals private guest details, so use a trusted terminal. There is no public booking list or web admin endpoint.
+Requests start as **pending**. A pending request does not hold dates. An owner can confirm only one overlapping stay per property. A new guest can arrive on checkout day. Cancelling a confirmed booking releases the dates. Guests should keep their MH reference. Contact them manually after reviewing the request. This version has no payments or automated email.
 
-Pending requests can overlap. SQLite checks dates inside a write transaction when confirming a stay. Once confirmed, overlapping requests for that property cannot be submitted or confirmed. A new guest may arrive on the previous guest's checkout date. Keep property titles stable because the calendar uses them as identifiers.
+Prices are sample USD rates. Update the catalogue in `data/stays.json` before launch. Keep property titles stable because the calendar uses them as identifiers. Date validation uses the current UTC day. Replace sample reviews, prices and photos with approved property content before accepting real guests.
 
-## How it works
+## Local storage and commands
 
-- **Frontend** — HTML, CSS and JavaScript in Home, About, Gallery, Reviews and BookNow. The form reads stay limits and prices from `data/stays.json`.
-- **Server** — `server.js` serves pages and validates requests. `transport.js` handles HTTPS and rate limits. `store.js` manages SQLite and owner commands.
-- **Tests** — `npm test` uses temporary databases. It covers persistence, encryption key checks, conflicting dates, cancellation, private routes, input limits, throttling and production startup requirements.
+SQLite stores local requests under `private/`. The app encrypts guest details with AES-256-GCM. Reference, property, dates, status and creation time remain readable in the database. Local development creates a key beside the database. Keep both files private. Local records are independent of hosted records.
 
-| Endpoint | Purpose |
-| --- | --- |
-| GET /api/health | Server health |
-| GET /api/stays, /api/gallery, /api/reviews | Public catalogue content |
-| POST /api/bookings | Submit JSON and receive a pending reference |
+- `npm test` runs isolated tests, including a simulated Supabase transport.
+- `npm run build` copies only frontend assets to dist.
+- `npm start` runs the standalone server. Its dashboard requires OWNER_EMAIL and a random OWNER_PASSWORD of at least 16 characters. Use `npm run local` to generate temporary credentials instead.
+- `npm run bookings -- list` lists local records. Use `show MH-REFERENCE`, `confirm MH-REFERENCE`, `decline MH-REFERENCE` or `cancel MH-REFERENCE` in place of list.
 
-Send guestName, guestEmail, checkIn, checkOut, guests and stayType as strings. The requests field is optional. Use YYYY-MM-DD dates and the exact stay title. Arrival is checked against the current UTC date. The API returns 201 for a saved request, 409 for booked dates and 429 with Retry-After when throttled.
+Standalone production requires NODE_ENV=production, TLS_CERT and TLS_KEY paths and a stable 64-hex-character BOOKING_KEY. Use a private persistent BOOKING_DIR. This mode uses direct TLS on port 8443 by default. Its IP limits use the connecting address and reset on restart.
 
-## Storage and privacy
+## Netlify and Supabase setup
 
-The default directory is `private/`. The SQLite file stores the reference, property, dates, creation time and status in clear text. Guest name, email, group size and special requests are encrypted together using AES-256-GCM. Development generates a local key beside the database. Use sample data locally. The old JSON booking file is ignored and never imported automatically.
+The hosted path runs a Netlify Function at /api/* and uses Supabase Postgres and Auth. The Node server and SQLite files are excluded from the public build.
 
-## HTTPS deployment
+1. Create a dedicated Supabase project. Run the SQL file in `supabase/migrations/` once in its SQL editor. Tables live in a private schema. The gateway checks a server token for every operation and verifies the owner session for dashboard operations.
+2. Create the owner in Supabase Authentication using an email you control and a unique password. Verify the email and disable public signups. There is no guest account requirement.
+3. Generate one stable 32-byte secret using `openssl rand -hex 32`. Keep it in a secret manager. Set BOOKING_KEY and OWNER_EMAIL in a trusted local shell, run `node configure-gateway.js` and execute the printed insert once in the SQL editor. Keep the output private.
+4. Import the repository on Netlify using main and the included netlify.toml. Configure SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and the same BOOKING_KEY as production function environment variables. Keep BOOKING_KEY secret and out of preview deployments, source and browser code. Redeploy after configuring.
+5. Verify /api/health, /booking and /owner with sample data. Check that signed-out visitors cannot list requests. Verify confirmation, conflicts, cancellation and sign-out. Test database and key recovery separately. Losing the key prevents recovery of guest details.
 
-Use one Node process with direct TLS connections and a persistent local volume. Configure these environment variables through your hosting service before running `npm start`.
-
-| Variable | Value |
-| --- | --- |
-| NODE_ENV | production |
-| BOOKING_DIR | Absolute path to a private persistent directory outside the checkout |
-| BOOKING_KEY | Stable 32-byte random secret encoded as 64 hex characters |
-| TLS_CERT | Path to the PEM certificate chain for your domain |
-| TLS_KEY | Path to the matching PEM private key |
-| PORT | HTTPS port, default 8443 |
-
-Generate the booking key once with `openssl rand -hex 32` in a private terminal. Keep it in a secret manager and back it up separately from the database. Use the same environment for owner commands. Losing the key prevents access to stored guest details. Never commit keys or serve the project directory through a static host.
-
-Production listens on all IPv4 interfaces and requires TLS and an explicit booking key. Arrange certificate renewal and restart the service after renewal. Verify HTTPS on your domain before taking requests. Restrict disk access to the service account, test backup recovery and set a guest data retention policy.
-
-Limits are 240 requests per minute and 10 booking attempts per 10 minutes per connection IP. Counters reset on restart. Forwarded headers are ignored. A reverse proxy would share one quota across visitors unless you configure trusted client address handling or move throttling to the proxy. Multi-instance deployments require shared storage and shared limits.
+The hosted API limits login and booking attempts separately to ten per IP per ten minutes. Protect the hosting account and restrict access to secrets and deploys. Define a data retention policy and monitor usage before opening to customers.

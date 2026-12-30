@@ -106,3 +106,28 @@ test("production requires TLS and a key", t => {
     delete env.BOOKING_KEY;
     assert.match(run().stderr, /BOOKING_KEY/);
 });
+
+test("owner access, availability and session revocation", async t => {
+    const { env, start, post, get } = setup(t);
+    env.OWNER_EMAIL = "owner@example.org";
+    env.OWNER_PASSWORD = randomBytes(24).toString("hex");
+    await start();
+    const { booking } = await (await post()).json();
+    const url = (await get("/api/health")).url.replace("health","owner/");
+    const dates = "/api/availability?stayType=Palm%20Grove%20Cottage&checkIn=2099-05-10&checkOut=2099-05-12";
+    assert.equal((await (await get(dates)).json()).available, true);
+    let cookie = "";
+    const call = (route, data) => fetch(url + route, {
+        method: data ? "POST" : "GET", headers: { cookie, "Content-Type":"application/json" }, body: JSON.stringify(data)
+    });
+    assert.equal((await call("list")).status, 401);
+    assert.equal((await call("login", {email:env.OWNER_EMAIL, password:"wrong"})).status, 401);
+    const login = await call("login", {email:env.OWNER_EMAIL, password:env.OWNER_PASSWORD});
+    assert.equal(login.status, 200);
+    cookie = login.headers.get("set-cookie").split(";")[0];
+    assert.equal((await (await call("list")).json()).bookings[0].id, booking.id);
+    assert.equal((await call("change", {id:booking.id, action:"confirm"})).status, 200);
+    assert.equal((await (await get(dates)).json()).available, false);
+    assert.equal((await call("logout", {})).status, 200);
+    assert.equal((await call("list")).status, 401);
+});

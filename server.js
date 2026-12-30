@@ -1,5 +1,6 @@
+const { validateBooking, dateRange } = require("./rules");
 const { listen, limiter } = require("./transport");
-const { submit } = require("./store");
+const { submit, occupied } = require("./store");
 const allowRequest = limiter(240, 60000);
 const allowBooking = limiter(10, 600000);
 const fs = require("node:fs/promises");
@@ -10,6 +11,7 @@ const DATA_DIR = path.join(ROOT_DIR, "data");
 
 const PAGE_ROUTES = new Map([
     ["/", "Home/Homepage.html"],
+    ["/owner", "Owner/index.html"],
     ["/home", "Home/Homepage.html"],
     ["/about", "About/About.html"],
     ["/stays", "BookNow/Book.html"],
@@ -49,7 +51,7 @@ function sendText(response, statusCode, message) {
 function resolveWorkspaceFile(requestPath) {
     const file = decodeURIComponent(requestPath).slice(1);
     if (file === "shared.css" || file === "index.html" ||
-        /^(?:Home|About|Gallery|Reviews|BookNow(?:\/Button)?)\/[\w-]+\.(?:html|css|js)$/.test(file) ||
+        /^(?:Home|Owner|About|Gallery|Reviews|BookNow(?:\/Button)?)\/[\w-]+\.(?:html|css|js)$/.test(file) ||
         /^Images\/[\w ()-]+\.jpg$/.test(file)) {
         return path.join(ROOT_DIR, file);
     }
@@ -85,36 +87,17 @@ async function parseJsonBody(request) {
     return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
 
-function validDate(value) {
-    return /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) &&
-        new Date(value).toISOString().slice(0, 10) === value;
-}
-
-async function validateBooking(payload) {
-    const fields = ["guestName", "guestEmail", "checkIn", "checkOut", "guests", "stayType", "requests"];
-    if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
-        Object.keys(payload).some(field => !fields.includes(field) || typeof payload[field] !== "string")) {
-        return { message: "Invalid request fields." };
-    }
-    const booking = Object.fromEntries(fields.map(field => [field, (payload[field] || "").trim()]));
-    const { guestName, guestEmail, checkIn, checkOut, guests, stayType, requests } = booking;
-    if (!guestName || guestName.length > 100 || /[\x00-\x1f]/.test(guestName) ||
-        guestEmail.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(guestEmail) ||
-        requests.length > 2000) return { message: "Check your name, email and special requests." };
-
-    const stay = (await readDataFile(DATA_FILES.stays)).find(item => item.title === stayType);
-    if (!stay || !/^[1-5]$/.test(guests) || Number(guests) > parseInt(stay.guests, 10)) {
-        return { message: "Please choose a stay that fits your group." };
-    }
-    const today = new Date().toISOString().slice(0, 10);
-    const nights = (Date.parse(checkOut) - Date.parse(checkIn)) / 86400000;
-    if (!validDate(checkIn) || !validDate(checkOut) || checkIn < today || nights < stay.minimumNights) {
-        return { message: "Check your dates. Minimum nights for this stay: " + stay.minimumNights };
-    }
-    return { isValid: true, booking };
-}
-
 async function handleApiRequest(request, response, url) {
+    if (request.method === "GET" && url.pathname === "/api/availability") {
+        const range = dateRange(Object.fromEntries(url.searchParams));
+        if (!range) sendJson(response, 400, { error: "Check dates and minimum stay." });
+        else sendJson(response, 200, { available: !occupied(range.stay.title, range.checkIn, range.checkOut) });
+        return true;
+    }
+    if (url.pathname.startsWith("/api/owner/")) {
+        await require("./local-owner")(request, response, url.pathname.slice("/api/owner/".length), parseJsonBody, sendJson);
+        return true;
+    }
     if (request.method === "GET" && url.pathname === "/api/health") {
         sendJson(response, 200, { status: "ok", service: "meadow-haven-api" });
         return true;

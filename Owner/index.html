@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Owner desk · Meadow Haven</title>
+  <link href="/shared.css" rel="stylesheet">
+  <link href="/Owner/desk.css" rel="stylesheet">
+  <script src="/Owner/desk.js" defer></script>
+</head>
+<body>
+<header class="site-header"><div class="header-inner">
+  <a class="brand-block" href="/"><span class="brand-mark">Farm House Escape</span><span class="brand-name">Meadow Haven</span></a>
+  <nav class="site-nav"><a href="/">Guest site</a><button type="button" id="logout" hidden>Sign out</button></nav>
+</div></header>
+<main class="page-shell">
+  <section id="gate">
+    <img src="/Images/pexels-richhunterrice-2416472.jpg" alt="Cottage surrounded by tropical gardens">
+    <form id="signin" class="form-grid" method="post">
+      <span class="eyebrow">Property management</span>
+      <h1>Owner sign-in</h1>
+      <div class="form-field"><label for="email">Email address</label><input id="email" type="email" autocomplete="username" required></div>
+      <div class="form-field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required></div>
+      <button class="button">Open dashboard</button>
+      <small>Access is reserved for the property owner.</small>
+    </form>
+  </section>
+  <section id="desk" hidden>
+    <div class="row"><div><span class="eyebrow">Owner desk</span><h1>Reservations</h1></div><button id="refresh">Refresh</button></div>
+    <div id="counts" class="row"></div>
+    <div class="row controls">
+      <input type="search" id="search" placeholder="Search guest, stay or reference" aria-label="Search reservations">
+      <select id="filter" aria-label="Filter by status"><option value="">All statuses</option><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="declined">Declined</option><option value="cancelled">Cancelled</option></select>
+    </div>
+    <div id="records"></div>
+  </section>
+  <p id="notice" role="status"></p>
+</main>
+</body></html>

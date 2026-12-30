@@ -14,3 +14,5 @@ private/
 *.key
 *.pfx
 *.crt
+dist/
+.netlify/

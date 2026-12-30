@@ -44,7 +44,7 @@ function renderStays(list) {
         `;
     }).join("");
 
-    stayStatus.textContent = `Showing ${list.length} stay option${list.length === 1 ? "" : "s"} from the backend.`;
+    stayStatus.textContent = `Showing ${list.length} stay option${list.length === 1 ? "" : "s"}.`;
 }
 
 async function loadStays() {

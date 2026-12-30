@@ -39,7 +39,7 @@ function renderReviews(reviews) {
         </article>
     `).join("");
 
-    reviewStatus.textContent = `Loaded ${reviews.length} guest review${reviews.length === 1 ? "" : "s"} from the backend.`;
+    reviewStatus.textContent = `Showing ${reviews.length} guest review${reviews.length === 1 ? "" : "s"}.`;
 }
 
 async function loadReviews() {
@@ -49,40 +49,6 @@ async function loadReviews() {
 
     reviewStatus.textContent = "Loading guest reviews...";
 
-    // Mock data for beautiful presentation if back-end is unavaliable
-    const mockReviews = [
-        {
-            image: "../Images/gettyimages-183886840-612x612.jpg",
-            alt: "Relaxing stay",
-            initials: "SJ",
-            rating: "★★★★★",
-            quote: "An absolute dream! The attention to detail in the rooms and the stunning landscaping made this one of the most relaxing getaways we've ever had. We're already booking our next visit.",
-            name: "Sarah Jenkins",
-            location: "Seattle, WA",
-            date: "October 2023"
-        },
-        {
-            image: "../Images/gettyimages-183886840-612x612.jpg",
-            alt: "Family vacation",
-            initials: "MR",
-            rating: "★★★★★",
-            quote: "Perfect for our family retreat. The kids loved the open space, and my husband and I enjoyed the quiet evenings by the fire pit. A perfect mix of rustic charm and modern luxury.",
-            name: "Mark Rutherford",
-            location: "Austin, TX",
-            date: "September 2023"
-        },
-        {
-            image: "../Images/gettyimages-183886840-612x612.jpg",
-            alt: "Weekend getaway",
-            initials: "EL",
-            rating: "★★★★☆",
-            quote: "A gorgeous, peaceful escape. The check-in process was seamless and the host was extremely accommodating. The views from the balcony alone are worth the trip.",
-            name: "Emily Larson",
-            location: "Denver, CO",
-            date: "August 2023"
-        }
-    ];
-
     try {
         const response = await fetch("/api/reviews");
 
@@ -91,12 +57,9 @@ async function loadReviews() {
         }
 
         const payload = await response.json();
-        renderReviews(payload.reviews && payload.reviews.length > 0 ? payload.reviews : mockReviews);
-    } catch (error) {
-        // Fallback to mock data for demonstration
-        console.warn("Backend unavailable, using mock data for presentation.", error);
-        renderReviews(mockReviews);
-        reviewStatus.textContent = "Displaying curated reviews (Offline mode)";
+        renderReviews(payload.reviews || []);
+    } catch {
+        reviewStatus.textContent = "Reviews are unavailable right now. Please try again later.";
     }
 }
 

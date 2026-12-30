@@ -99,7 +99,12 @@ function change(id, action) {
     });
 }
 
-module.exports = { submit };
+function list() {
+    return db.prepare("SELECT * FROM bookings ORDER BY created DESC").all()
+        .map(({ details, ...row }) => ({ ...row, ...open(row.id, details) }));
+}
+
+module.exports = { submit, occupied, list, change };
 if (require.main === module) {
     const [, , action, id] = process.argv;
     try {

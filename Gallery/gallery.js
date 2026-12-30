@@ -28,7 +28,7 @@ function renderGallery(items) {
         </figure>
     `).join("");
 
-    galleryStatus.textContent = `Loaded ${items.length} gallery image${items.length === 1 ? "" : "s"} from the backend.`;
+    galleryStatus.textContent = `Showing ${items.length} gallery image${items.length === 1 ? "" : "s"}.`;
 }
 
 async function loadGallery() {

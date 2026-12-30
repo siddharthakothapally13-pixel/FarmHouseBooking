@@ -29,12 +29,12 @@
         <section class="page-intro booking-intro">
             <div>
                 <span class="eyebrow">Booking form</span>
-                <h2 class="section-title">Reserve your farm house getaway in a few calm steps.</h2>
+                <h2 class="section-title">Check dates and request a stay.</h2>
                 <p class="section-copy">Send a request and save your reference number. Your stay is pending confirmation.</p>
                 <div class="chip-row">
                     <span class="chip">Instant request reference</span>
-                    <span class="chip">Responsive layout</span>
-                    <span class="chip">Working local images</span>
+                    <span class="chip">Live date check</span>
+                    <span class="chip">No upfront payment</span>
                 </div>
             </div>
         </section>
@@ -51,13 +51,10 @@
             <div class="form-panel">
                 <form method="post" id="booking-form" class="form-grid">
                     <div class="form-field">
-                        <label for="guest-name">Full name</label>
-                        <input id="guest-name" name="guest-name" maxlength="100" placeholder="Your full name" type="text" required>
-                    </div>
-
-                    <div class="form-field">
-                        <label for="guest-email">Email address</label>
-                        <input id="guest-email" name="guest-email" maxlength="254" placeholder="you@example.com" type="email" required>
+                        <label for="stay-type">Preferred stay type</label>
+                        <select id="stay-type" name="stay-type" required>
+                            <option value="" selected disabled>Select a stay option</option>
+                        </select>
                     </div>
 
                     <div class="form-field">
@@ -82,11 +79,15 @@
                         </select>
                     </div>
 
+                    <p id="stay-summary" class="inline-note" aria-live="polite"></p>
                     <div class="form-field">
-                        <label for="stay-type">Preferred stay type</label>
-                        <select id="stay-type" name="stay-type" required>
-                            <option value="" selected disabled>Select a stay option</option>
-                        </select>
+                        <label for="guest-name">Full name</label>
+                        <input id="guest-name" name="guest-name" maxlength="100" placeholder="Your full name" type="text" required>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="guest-email">Email address</label>
+                        <input id="guest-email" name="guest-email" maxlength="254" placeholder="you@example.com" type="email" required>
                     </div>
 
                     <div class="form-field">
@@ -94,9 +95,8 @@
                         <textarea id="requests" name="requests" maxlength="2000" placeholder="Tell us about timings, food preferences, or celebration plans."></textarea>
                     </div>
 
-                    <p id="stay-summary" class="inline-note" aria-live="polite"></p>
                     <button disabled class="button is-full" type="submit">Send Booking Request</button>
-                    <p id="booking-status" class="inline-note" aria-live="polite">Your request goes to the property owner for review.</p>
+                    <p id="booking-status" class="inline-note" aria-live="polite">The host uses your email to reply. Please leave payment details out of your request.</p>
                 </form>
             </div>
         </section>

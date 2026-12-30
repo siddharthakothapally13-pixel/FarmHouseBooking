@@ -1,0 +1,66 @@
+[build]
+  command = "node build.js"
+  publish = "dist"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+[functions]
+  node_bundler = "esbuild"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+[[redirects]]
+  from = "/"
+  to = "/Home/Homepage.html"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/owner"
+  to = "/Owner/index.html"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/home"
+  to = "/Home/Homepage.html"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/about"
+  to = "/About/About.html"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/stays"
+  to = "/BookNow/Book.html"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/gallery"
+  to = "/Gallery/Gallery.html"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/reviews"
+  to = "/Reviews/Reviews.html"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/booking"
+  to = "/BookNow/Button/Button.html"
+  status = 302
+  force = true

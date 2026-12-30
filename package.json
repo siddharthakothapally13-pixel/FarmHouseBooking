@@ -6,7 +6,9 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "bookings": "node store.js"
+    "bookings": "node store.js",
+    "local": "node start-local.js",
+    "build": "node build.js"
   },
   "engines": {
     "node": ">=24.0.0"
