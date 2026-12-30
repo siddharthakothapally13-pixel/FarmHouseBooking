@@ -1,10 +1,12 @@
-const http = require("node:http");
+const { listen, limiter } = require("./transport");
+const { submit } = require("./store");
+const allowRequest = limiter(240, 60000);
+const allowBooking = limiter(10, 600000);
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
 const ROOT_DIR = __dirname;
 const DATA_DIR = path.join(ROOT_DIR, "data");
-const PORT = Number(process.env.PORT || 3000);
 
 const PAGE_ROUTES = new Map([
     ["/", "Home/Homepage.html"],
@@ -19,8 +21,7 @@ const PAGE_ROUTES = new Map([
 const DATA_FILES = {
     stays: "stays.json",
     reviews: "reviews.json",
-    gallery: "gallery.json",
-    bookings: "bookings.json"
+    gallery: "gallery.json"
 };
 
 const MIME_TYPES = {
@@ -70,90 +71,47 @@ async function readDataFile(fileName) {
     return JSON.parse(fileContents);
 }
 
-// Serialize updates within this single Node process.
-let pendingWrite = Promise.resolve();
-function saveBooking(record) {
-    const write = pendingWrite.then(async () => {
-        const records = await readDataFile(DATA_FILES.bookings);
-        records.push(record);
-        const target = path.join(DATA_DIR, DATA_FILES.bookings);
-        await fs.writeFile(target + ".tmp", JSON.stringify(records, null, 2), { mode: 0o600 });
-        await fs.rename(target + ".tmp", target);
-    });
-    pendingWrite = write.catch(() => {});
-    return write;
+async function parseJsonBody(request) {
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+        size += chunk.length;
+        if (size > 16384) {
+            request.resume();
+            throw new RangeError("Request too large.");
+        }
+        chunks.push(chunk);
+    }
+    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
 
-async function parseJsonBody(request) {
-    return new Promise((resolve, reject) => {
-        let rawBody = "";
-        request.setEncoding("utf8");
-
-        request.on("data", (chunk) => {
-            rawBody += chunk;
-
-            if (rawBody.length > 16384) {
-                reject(new Error("Request body is too large."));
-                rawBody = "";
-            }
-        });
-
-        request.on("end", () => {
-            if (!rawBody) {
-                resolve({});
-                return;
-            }
-
-            try {
-                resolve(JSON.parse(rawBody));
-            } catch (error) {
-                reject(new Error("Invalid JSON payload."));
-            }
-        });
-
-        request.on("error", reject);
-    });
+function validDate(value) {
+    return /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) &&
+        new Date(value).toISOString().slice(0, 10) === value;
 }
 
 async function validateBooking(payload) {
-    const invalid = { isValid: false, message: "Check your name, email, date, group size and stay option." };
-    if (!payload || typeof payload !== "object" ||
-        Object.values(payload).some(value => typeof value !== "string")) return invalid;
-    const booking = {
-        guestName: String(payload.guestName || "").trim(),
-        guestEmail: String(payload.guestEmail || "").trim(),
-        checkIn: String(payload.checkIn || "").trim(),
-        guests: String(payload.guests || "").trim(),
-        stayType: String(payload.stayType || "").trim(),
-        requests: String(payload.requests || "").trim()
-    };
-
-    if (!booking.guestName || !booking.guestEmail || !booking.checkIn || !booking.guests || !booking.stayType) {
-        return { isValid: false, message: "Please fill in all required booking fields." };
+    const fields = ["guestName", "guestEmail", "checkIn", "checkOut", "guests", "stayType", "requests"];
+    if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
+        Object.keys(payload).some(field => !fields.includes(field) || typeof payload[field] !== "string")) {
+        return { message: "Invalid request fields." };
     }
+    const booking = Object.fromEntries(fields.map(field => [field, (payload[field] || "").trim()]));
+    const { guestName, guestEmail, checkIn, checkOut, guests, stayType, requests } = booking;
+    if (!guestName || guestName.length > 100 || /[\x00-\x1f]/.test(guestName) ||
+        guestEmail.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(guestEmail) ||
+        requests.length > 2000) return { message: "Check your name, email and special requests." };
 
-    const date = new Date(booking.checkIn);
-    if (booking.guestName.length > 100 || booking.guestEmail.length > 254 ||
-        !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(booking.guestEmail) ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(booking.checkIn) || isNaN(date.getTime()) ||
-        date.toISOString().slice(0, 10) !== booking.checkIn ||
-        booking.checkIn < new Date().toISOString().slice(0, 10) ||
-        !["1","2","3","4","5","6+"].includes(booking.guests) ||
-        booking.requests.length > 2000 ||
-        !(await readDataFile(DATA_FILES.stays)).some(stay => stay.title === booking.stayType)) return invalid;
+    const stay = (await readDataFile(DATA_FILES.stays)).find(item => item.title === stayType);
+    if (!stay || !/^[1-5]$/.test(guests) || Number(guests) > parseInt(stay.guests, 10)) {
+        return { message: "Please choose a stay that fits your group." };
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const nights = (Date.parse(checkOut) - Date.parse(checkIn)) / 86400000;
+    if (!validDate(checkIn) || !validDate(checkOut) || checkIn < today || nights < stay.minimumNights) {
+        return { message: "Check your dates. Minimum nights for this stay: " + stay.minimumNights };
+    }
     return { isValid: true, booking };
-}
-
-function publicBookingView(booking) {
-    return {
-        id: booking.id,
-        guestName: booking.guestName,
-        checkIn: booking.checkIn,
-        guests: booking.guests,
-        stayType: booking.stayType,
-        status: booking.status,
-        createdAt: booking.createdAt
-    };
 }
 
 async function handleApiRequest(request, response, url) {
@@ -181,6 +139,10 @@ async function handleApiRequest(request, response, url) {
     }
 
     if (request.method === "POST" && url.pathname === "/api/bookings") {
+        if (!allowBooking(request, response)) {
+            sendJson(response, 429, { error: "Too many requests. Please try again later." });
+            return true;
+        }
         if (request.headers["content-type"]?.split(";")[0].trim() !== "application/json") {
             sendJson(response, 415, { error: "Expected JSON." });
             return true;
@@ -188,8 +150,8 @@ async function handleApiRequest(request, response, url) {
         let payload;
         try {
             payload = await parseJsonBody(request);
-        } catch {
-            sendJson(response, 400, { error: "Invalid or oversized JSON." });
+        } catch (error) {
+            sendJson(response, error instanceof RangeError ? 413 : 400, { error: "Invalid or oversized JSON." });
             return true;
         }
         const { isValid, message, booking } = await validateBooking(payload);
@@ -199,45 +161,37 @@ async function handleApiRequest(request, response, url) {
             return true;
         }
 
-
-        const bookingRecord = {
-            id: "MH-" + require("node:crypto").randomUUID(),
-            guestName: booking.guestName,
-            guestEmail: booking.guestEmail,
-            checkIn: booking.checkIn,
-            guests: booking.guests,
-            stayType: booking.stayType,
-            requests: booking.requests,
-            status: "pending confirmation",
-            createdAt: new Date().toISOString()
-        };
-
-        await saveBooking(bookingRecord);
-
-        sendJson(response, 201, {
-            message: "Booking saved successfully.",
-            booking: publicBookingView(bookingRecord)
-        });
+        const result = submit(booking);
+        if (!result) {
+            sendJson(response, 409, { error: "This stay is booked. Try another date or property." });
+        } else {
+            sendJson(response, 201, { booking: result });
+        }
         return true;
     }
 
     return false;
 }
 
-async function ensureDataFiles() {
-    await fs.mkdir(DATA_DIR, { recursive: true });
-
-    await fs.appendFile(path.join(DATA_DIR, DATA_FILES.bookings), "", { mode: 0o600 });
-    const target = path.join(DATA_DIR, DATA_FILES.bookings);
-    if ((await fs.stat(target)).size === 0) await fs.writeFile(target, "[]");
-}
-
-const server = http.createServer(async (request, response) => {
+listen(async (request, response) => {
+    if (request.socket.encrypted) response.setHeader("Strict-Transport-Security", "max-age=31536000");
+    response.setHeader("Referrer-Policy", "no-referrer");
     response.setHeader("X-Content-Type-Options", "nosniff");
     response.setHeader("Cache-Control", "no-store");
     response.setHeader("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     try {
-        const url = new URL(request.url, "http://localhost");
+        if (!allowRequest(request, response)) {
+            sendJson(response, 429, { error: "Please try again later." });
+            return;
+        }
+        let url;
+        try {
+            url = new URL(request.url, "http://localhost");
+            decodeURIComponent(url.pathname);
+        } catch {
+            sendText(response, 400, "Invalid URL.");
+            return;
+        }
         if (url.pathname.startsWith("/api/")) {
             const handled = await handleApiRequest(request, response, url);
 
@@ -270,18 +224,7 @@ const server = http.createServer(async (request, response) => {
 
         await serveFile(response, staticFilePath);
     } catch (error) {
-        console.error(error);
+        console.error("Request failed", error.code || error.name);
         sendJson(response, 500, { error: "Something went wrong on the server." });
     }
 });
-
-ensureDataFiles()
-    .then(() => {
-        server.listen(PORT, () => {
-            console.log(`Meadow Haven server running at http://localhost:${PORT}`);
-        });
-    })
-    .catch((error) => {
-        console.error("Failed to prepare data files.", error);
-        process.exit(1);
-    });

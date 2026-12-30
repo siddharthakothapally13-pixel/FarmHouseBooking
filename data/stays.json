@@ -10,7 +10,8 @@
     ],
     "price": "$219 / night",
     "image": "../Images/download (1).jpg",
-    "alt": "Field house with pool and landscaped lawn"
+    "alt": "Field house with pool and landscaped lawn",
+    "minimumNights": 2
   },
   {
     "id": "palm-grove-cottage",
@@ -23,7 +24,8 @@
     ],
     "price": "$169 / night",
     "image": "../Images/download (2).jpg",
-    "alt": "Cottage with palms and open green farm land"
+    "alt": "Cottage with palms and open green farm land",
+    "minimumNights": 1
   },
   {
     "id": "palm-path-retreat",
@@ -36,7 +38,8 @@
     ],
     "price": "$189 / night",
     "image": "../Images/pexels-richhunterrice-2416472.jpg",
-    "alt": "Wooden cottage with tropical landscape"
+    "alt": "Wooden cottage with tropical landscape",
+    "minimumNights": 1
   },
   {
     "id": "nordic-meadow-house",
@@ -49,6 +52,7 @@
     ],
     "price": "$239 / night",
     "image": "../Images/pexels-trygve-finkelsen-1500241-2893177.jpg",
-    "alt": "Red countryside home under a bright sky"
+    "alt": "Red countryside home under a bright sky",
+    "minimumNights": 1
   }
 ]

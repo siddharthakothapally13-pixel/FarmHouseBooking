@@ -37,7 +37,7 @@ function renderStays(list) {
                     <div class="meta-row">${metaMarkup}</div>
                     <div class="price-row">
                         <span>From ${escapeHtml(stay.price)}</span>
-                        <a class="button" href="Button/Button.html">Book Now</a>
+                        <a class="button" href="Button/Button.html?stay=${encodeURIComponent(stay.id)}">Book Now</a>
                     </div>
                 </div>
             </article>

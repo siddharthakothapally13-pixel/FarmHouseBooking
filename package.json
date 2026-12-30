@@ -4,6 +4,11 @@
   "private": true,
   "description": "Meadow Haven farmhouse booking website with a lightweight Node backend",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test",
+    "bookings": "node store.js"
+  },
+  "engines": {
+    "node": ">=24.0.0"
   }
 }

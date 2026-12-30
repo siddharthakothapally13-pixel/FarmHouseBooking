@@ -52,17 +52,22 @@
                 <form method="post" id="booking-form" class="form-grid">
                     <div class="form-field">
                         <label for="guest-name">Full name</label>
-                        <input id="guest-name" name="guest-name" placeholder="Your full name" type="text" required>
+                        <input id="guest-name" name="guest-name" maxlength="100" placeholder="Your full name" type="text" required>
                     </div>
 
                     <div class="form-field">
                         <label for="guest-email">Email address</label>
-                        <input id="guest-email" name="guest-email" placeholder="you@example.com" type="email" required>
+                        <input id="guest-email" name="guest-email" maxlength="254" placeholder="you@example.com" type="email" required>
                     </div>
 
                     <div class="form-field">
                         <label for="check-in">Check-in date</label>
                         <input id="check-in" name="check-in" type="date" required>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="check-out">Check-out date</label>
+                        <input id="check-out" name="check-out" type="date" required>
                     </div>
 
                     <div class="form-field">
@@ -74,7 +79,6 @@
                             <option value="3">3 guests</option>
                             <option value="4">4 guests</option>
                             <option value="5">5 guests</option>
-                            <option value="6+">6+ guests</option>
                         </select>
                     </div>
 
@@ -82,20 +86,17 @@
                         <label for="stay-type">Preferred stay type</label>
                         <select id="stay-type" name="stay-type" required>
                             <option value="" selected disabled>Select a stay option</option>
-                            <option value="Sunrise Field House">Sunrise Field House</option>
-                            <option value="Palm Grove Cottage">Palm Grove Cottage</option>
-                            <option value="Palm Path Retreat">Palm Path Retreat</option>
-                            <option value="Nordic Meadow House">Nordic Meadow House</option>
                         </select>
                     </div>
 
                     <div class="form-field">
                         <label for="requests">Special requests</label>
-                        <textarea id="requests" name="requests" placeholder="Tell us about timings, food preferences, or celebration plans."></textarea>
+                        <textarea id="requests" name="requests" maxlength="2000" placeholder="Tell us about timings, food preferences, or celebration plans."></textarea>
                     </div>
 
-                    <button class="button is-full" type="submit">Send Booking Request</button>
-                    <p id="booking-status" class="inline-note" aria-live="polite">This demo saves your request locally. Use sample details.</p>
+                    <p id="stay-summary" class="inline-note" aria-live="polite"></p>
+                    <button disabled class="button is-full" type="submit">Send Booking Request</button>
+                    <p id="booking-status" class="inline-note" aria-live="polite">Your request goes to the property owner for review.</p>
                 </form>
             </div>
         </section>

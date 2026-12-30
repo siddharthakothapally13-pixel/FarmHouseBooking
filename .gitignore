@@ -8,3 +8,9 @@ backend-previews/
 chrome-profile*/
 .vscode/
 .DS_Store
+private/
+*.sqlite*
+*.pem
+*.key
+*.pfx
+*.crt

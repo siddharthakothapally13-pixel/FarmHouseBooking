@@ -1,0 +1,124 @@
+const { DatabaseSync } = require("node:sqlite");
+const fs = require("node:fs");
+const path = require("node:path");
+const crypto = require("node:crypto");
+
+process.umask(0o077);
+const dir = path.resolve(process.env.BOOKING_DIR || path.join(__dirname, "private"));
+const file = path.join(dir, "requests.sqlite");
+const keyFile = path.join(dir, "local.key");
+const production = process.env.NODE_ENV === "production";
+fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+
+function getKey() {
+    const hex = process.env.BOOKING_KEY;
+    if (hex !== undefined) {
+        if (!/^[a-f0-9]{64}$/i.test(hex)) throw Error("BOOKING_KEY must contain 64 hex characters.");
+        return Buffer.from(hex, "hex");
+    }
+    if (production) throw Error("Set BOOKING_KEY in production.");
+    if (!fs.existsSync(file) && !fs.existsSync(keyFile)) {
+        fs.writeFileSync(keyFile, crypto.randomBytes(32), { flag: "wx", mode: 0o600 });
+    }
+    return fs.readFileSync(keyFile);
+}
+
+const key = getKey();
+const db = new DatabaseSync(file);
+db.exec(`
+    PRAGMA busy_timeout = 5000;
+    CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY, verifier BLOB NOT NULL);
+    CREATE TABLE IF NOT EXISTS bookings (
+        id TEXT PRIMARY KEY, stay TEXT NOT NULL, arrival TEXT NOT NULL, departure TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','confirmed','declined','cancelled')),
+        created TEXT NOT NULL, details BLOB NOT NULL, CHECK(arrival < departure)
+    );
+    CREATE INDEX IF NOT EXISTS calendar ON bookings(stay,status,arrival,departure);
+`);
+
+function seal(id, value) {
+    const nonce = crypto.randomBytes(12);
+    const cipher = crypto.createCipheriv("aes-256-gcm", key, nonce);
+    cipher.setAAD(Buffer.from(id));
+    const body = Buffer.concat([cipher.update(JSON.stringify(value)), cipher.final()]);
+    return Buffer.concat([nonce, cipher.getAuthTag(), body]);
+}
+
+function open(id, bytes) {
+    const cipher = crypto.createDecipheriv("aes-256-gcm", key, bytes.slice(0, 12));
+    cipher.setAAD(Buffer.from(id));
+    cipher.setAuthTag(bytes.slice(12, 28));
+    return JSON.parse(Buffer.concat([cipher.update(bytes.slice(28)), cipher.final()]).toString());
+}
+
+// Refuse to mix different encryption keys in the same database.
+db.prepare("INSERT OR IGNORE INTO settings VALUES (1, ?)").run(seal("key-check", "ready"));
+open("key-check", db.prepare("SELECT verifier FROM settings WHERE id=1").get().verifier);
+
+function transaction(work) {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+        const result = work();
+        db.exec("COMMIT");
+        return result;
+    } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+    }
+}
+
+function occupied(stay, arrival, departure) {
+    return db.prepare(`SELECT 1 FROM bookings WHERE status='confirmed'
+        AND stay=? AND arrival < ? AND departure > ? LIMIT 1`).get(stay, departure, arrival);
+}
+
+function submit({ stayType, checkIn, checkOut, ...details }) {
+    return transaction(() => {
+        if (occupied(stayType, checkIn, checkOut)) return null;
+        const id = "MH-" + crypto.randomUUID();
+        db.prepare(`INSERT INTO bookings(id,stay,arrival,departure,created,details)
+            VALUES(?,?,?,?,?,?)`).run(id, stayType, checkIn, checkOut,
+                new Date().toISOString(), seal(id, details));
+        return { id, status: "pending" };
+    });
+}
+
+function change(id, action) {
+    return transaction(() => {
+        const row = db.prepare("SELECT * FROM bookings WHERE id=?").get(id);
+        if (!row) throw Error("Unknown reference.");
+        const next = { confirm: "confirmed", decline: "declined", cancel: "cancelled" }[action];
+        if (row.status !== (action === "cancel" ? "confirmed" : "pending")) {
+            throw Error("This action is unavailable for the current status.");
+        }
+        if (action === "confirm" && occupied(row.stay, row.arrival, row.departure)) {
+            throw Error("Dates already confirmed for another guest.");
+        }
+        db.prepare("UPDATE bookings SET status=? WHERE id=?").run(next, id);
+        return next;
+    });
+}
+
+module.exports = { submit };
+if (require.main === module) {
+    const [, , action, id] = process.argv;
+    try {
+        if (action === "list") {
+            console.table(db.prepare("SELECT id,stay,arrival,departure,status FROM bookings ORDER BY created DESC").all());
+        } else if (action === "show") {
+            const row = db.prepare("SELECT * FROM bookings WHERE id=?").get(id);
+            if (!row) throw Error("Unknown reference.");
+            const { details, ...info } = row;
+            console.log(JSON.stringify({ ...info, ...open(id, details) }, null, 2));
+        } else if (["confirm", "decline", "cancel"].includes(action) && id) {
+            console.log(change(id, action));
+        } else {
+            throw Error("Use list or show|confirm|decline|cancel MH-reference");
+        }
+    } catch (error) {
+        console.error(error.message);
+        process.exitCode = 1;
+    } finally {
+        db.close();
+    }
+}
