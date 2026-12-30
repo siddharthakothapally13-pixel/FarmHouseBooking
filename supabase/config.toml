@@ -1,0 +1,2 @@
+[functions.meadow]
+verify_jwt = false

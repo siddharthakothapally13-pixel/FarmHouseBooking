@@ -39,14 +39,18 @@ SQLite stores local requests under `private/`. The app encrypts guest details wi
 
 Standalone production requires NODE_ENV=production, TLS_CERT and TLS_KEY paths and a stable 64-hex-character BOOKING_KEY. Use a private persistent BOOKING_DIR. This mode uses direct TLS on port 8443 by default. Its IP limits use the connecting address and reset on restart.
 
-## Netlify and Supabase setup
+## Hosted version
 
-The hosted path runs a Netlify Function at /api/* and uses Supabase Postgres and Auth. The Node server and SQLite files are excluded from the public build.
+[Guest site](https://meadow-haven-stays.netlify.app/) · [Owner dashboard](https://meadow-haven-stays.netlify.app/owner)
 
-1. Create a dedicated Supabase project. Run the SQL file in `supabase/migrations/` once in its SQL editor. Tables live in a private schema. The gateway checks a server token for every operation and verifies the owner session for dashboard operations.
-2. Create the owner in Supabase Authentication using an email you control and a unique password. Verify the email and disable public signups. There is no guest account requirement.
-3. Generate one stable 32-byte secret using `openssl rand -hex 32`. Keep it in a secret manager. Set BOOKING_KEY and OWNER_EMAIL in a trusted local shell, run `node configure-gateway.js` and execute the printed insert once in the SQL editor. Keep the output private.
-4. Import the repository on Netlify using main and the included netlify.toml. Configure SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and the same BOOKING_KEY as production function environment variables. Keep BOOKING_KEY secret and out of preview deployments, source and browser code. Redeploy after configuring.
-5. Verify /api/health, /booking and /owner with sample data. Check that signed-out visitors cannot list requests. Verify confirmation, conflicts, cancellation and sign-out. Test database and key recovery separately. Losing the key prevents recovery of guest details.
+Netlify builds the frontend from main. A same-origin function serves the catalogue, relays booking requests and sets a secure HTTP-only owner cookie. Supabase Edge Functions handle validation, encryption and owner authentication. Postgres keeps reservations in a private schema. The encryption key is generated inside Supabase Vault. No production booking key belongs in Netlify or Git.
 
-The hosted API limits login and booking attempts separately to ten per IP per ten minutes. Protect the hosting account and restrict access to secrets and deploys. Define a data retention policy and monitor usage before opening to customers.
+### Reproduce on a new project
+
+1. Create a dedicated Supabase project. Create and verify the owner login in Authentication. Restrict public signup. Run the reservations migration under supabase/migrations.
+2. Set OWNER_EMAIL in your terminal and run `node configure-gateway.js`. Run the printed SQL privately. Verify one row was inserted. Apply the vault migration once on this empty database. Never rerun initialization on a live project.
+3. Deploy the meadow function from the repository root with the Supabase CLI. Public guests use availability and submit routes. Owner operations require an authenticated, active Supabase session with a verified allowlisted email. Keep the server role and Vault permissions restricted.
+4. Connect Netlify to main. Use the included netlify.toml and configure SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in production. Redeploy after environment changes. Deploy Edge Function changes separately, including changes to rules.mjs and data/stays.json.
+5. Verify /api/health, /booking and /owner with sample data. Confirm that signed-out visitors cannot list requests and verify cancellation and sign-out. Check backup and key recovery before using real customer data.
+
+The Netlify path limits booking and login attempts separately to ten per IP per ten minutes. Use additional upstream abuse controls for a public business. This demo does not collect payment. It uses example property details, photos, prices and reviews.

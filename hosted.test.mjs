@@ -1,12 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import api from "./netlify/functions/api.mjs";
+import api from "./supabase/functions/meadow/handler.mjs";
 
-test("Netlify handler with a simulated Supabase transport", async t => {
-    process.env.BOOKING_KEY = randomBytes(32).toString("hex");
-    process.env.SUPABASE_URL = "https://test.invalid";
-    process.env.SUPABASE_PUBLISHABLE_KEY = "test";
+test("Supabase Edge handler with a simulated Supabase transport", async t => {
+    const env = {SERVICE:"test-service"};
+    env.BOOKING_KEY = randomBytes(32).toString("hex");
+    env.SUPABASE_URL = "https://test.invalid";
+    env.SUPABASE_PUBLISHABLE_KEY = "test";
     let saved;
     t.mock.method(globalThis, "fetch", async (url, opts) => {
         const { operation, payload } = JSON.parse(opts.body);
@@ -23,8 +24,8 @@ test("Netlify handler with a simulated Supabase transport", async t => {
         return Response.json({status:"confirmed"});
     });
     const call = (path,body,cookie="") => api(new Request("https://app.invalid/api/" + path,{
-        method: body ? "POST" : "GET", headers:{"Content-Type":"application/json",cookie},body:JSON.stringify(body)
-    }),{ip:"192.0.2.1"});
+        method: body ? "POST" : "GET", headers:{"Content-Type":"application/json","x-meadow-session":cookie.split("=")[1] || ""},body:JSON.stringify(body)
+    }),{ip:"192.0.2.1",...env});
     assert.equal((await call("owner/list")).status,401);
     assert.equal((await call("owner/list",undefined,"mh_owner=other")).status,401);
     const guest = {guestName:"Demo",guestEmail:"visitor@example.org",checkIn:"2099-01-01",checkOut:"2099-01-03",guests:"2",stayType:"Palm Grove Cottage"};
@@ -33,9 +34,26 @@ test("Netlify handler with a simulated Supabase transport", async t => {
     assert.equal(response.status,201);
     assert.ok(!JSON.stringify(saved).includes(guest.guestEmail));
     const login = await call("owner/login",{email:"host@example.org",password:"test"});
-    assert.match(login.headers.get("Set-Cookie"),/Secure; HttpOnly; SameSite=Strict/);
+    assert.match(login.headers.get("x-meadow-cookie"),/Secure; HttpOnly; SameSite=Strict/);
     const rows = await (await call("owner/list",undefined,"mh_owner=session")).json();
     assert.equal(rows.bookings[0].guestEmail,guest.guestEmail);
     assert.equal((await call("owner/change",{action:"confirm",id:saved.id},"mh_owner=session")).status,200);
     assert.equal((await call("owner/logout",{},"mh_owner=session")).status,200);
+});
+
+test("Netlify proxy keeps the session out of browser JavaScript", async t => {
+    const {default:proxy} = await import("./netlify/functions/api.mjs");
+    process.env.SUPABASE_URL = "https://test.invalid";
+    process.env.SUPABASE_PUBLISHABLE_KEY = "test";
+    t.mock.method(globalThis, "fetch", async (url, opts) => {
+        assert.equal(url, "https://test.invalid/functions/v1/meadow/api/owner/login");
+        assert.equal(opts.headers["x-meadow-ip"], "192.0.2.1");
+        return Response.json({}, {headers:{"x-meadow-cookie":"mh_owner=test; Secure; HttpOnly; SameSite=Strict"}});
+    });
+    const response = await proxy(new Request("https://app.invalid/api/owner/login",{
+        method:"POST",headers:{"Content-Type":"application/json"},body:"{}"
+    }),{ip:"192.0.2.1"});
+    assert.match(response.headers.get("Set-Cookie"), /HttpOnly/);
+    assert.equal(response.headers.has("x-meadow-cookie"),false);
+    assert.deepEqual(await response.json(),{});
 });
