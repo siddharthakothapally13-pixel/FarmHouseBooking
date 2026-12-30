@@ -57,3 +57,27 @@ test("Netlify proxy keeps the session out of browser JavaScript", async t => {
     assert.equal(response.headers.has("x-meadow-cookie"),false);
     assert.deepEqual(await response.json(),{});
 });
+
+test("password reset requires a Supabase session and forwards only the new password", async t => {
+    const {default:proxy} = await import("./netlify/functions/api.mjs");
+    process.env.SUPABASE_URL = "https://test.invalid";
+    process.env.SUPABASE_PUBLISHABLE_KEY = "test";
+    const password = randomBytes(20).toString("hex");
+    const request = data => proxy(new Request("https://app.invalid/api/owner/password", {
+        method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)
+    }),{});
+    const mock = t.mock.method(globalThis, "fetch", async (url,opts) => {
+        assert.equal(url,"https://test.invalid/auth/v1/user");
+        assert.equal(opts.method,"PUT");
+        assert.deepEqual(JSON.parse(opts.body),{password});
+        if (opts.headers.Authorization !== "Bearer test.valid.session") return Response.json({},{status:401});
+        return Response.json({email:"owner@example.org"});
+    });
+    assert.equal((await request({password})).status,401);
+    assert.equal((await request({token:"test.valid.session",password:"a"})).status,400);
+    assert.equal(mock.mock.callCount(),0);
+    assert.equal((await request({token:"test.expired.session",password})).status,401);
+    const response = await request({token:"test.valid.session",password,email:"other@example.org"});
+    assert.deepEqual(await response.json(),{ok:true});
+    assert.match(response.headers.get("cache-control"),/no-store/);
+});

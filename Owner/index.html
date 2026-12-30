@@ -7,7 +7,7 @@
   <title>Owner desk · Meadow Haven</title>
   <link href="/shared.css" rel="stylesheet">
   <link href="/Owner/desk.css" rel="stylesheet">
-  <script src="/Owner/desk.js" defer></script>
+  <script src="/Owner/desk.js?v=2" defer></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -24,6 +24,15 @@
       <div class="form-field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required></div>
       <button class="button">Open dashboard</button>
       <small>Access is reserved for the property owner.</small>
+    </form>
+    <form id="reset" class="form-grid" method="post" hidden>
+      <span class="eyebrow">Account recovery</span>
+      <h1>Set a new password</h1>
+      <div class="form-field"><label for="new-password">New password</label><input id="new-password" type="password" autocomplete="new-password" minlength="12" required></div>
+      <div class="form-field"><label for="repeat-password">Repeat password</label><input id="repeat-password" type="password" autocomplete="new-password" minlength="12" required></div>
+      <small>Use at least 12 characters and a password unique to Meadow Haven.</small>
+      <button class="button">Save new password</button>
+      <a href="/owner">Return to sign-in</a>
     </form>
   </section>
   <section id="desk" hidden>

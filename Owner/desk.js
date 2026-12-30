@@ -25,6 +25,9 @@ async function api(path, body) {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
     } : { cache: "no-store" });
     const data = await res.json();
+    if (path === "login" && res.status === 401) {
+        throw Error("Sign-in failed. Check your owner email and Meadow Haven password.");
+    }
     if (res.status === 401 || res.status === 403) session(false);
     if (!res.ok) throw Error(data.error || "Request failed. Try again.");
     return data;
@@ -105,5 +108,47 @@ el("logout").onclick = async () => {
 };
 el("refresh").onclick = () => refresh().catch(e => notice(e.message,true));
 el("filter").onchange = el("search").oninput = render;
-window.addEventListener("pagehide", () => session(false));
-window.addEventListener("pageshow", () => refresh().catch(() => {}));
+function readRecovery() {
+    const params = new URLSearchParams(location.hash.slice(1));
+    if (!params.has("access_token") && !params.has("error")) return "";
+    history.replaceState(null, "", location.pathname);
+    if (params.get("type") === "recovery" && params.get("access_token")) return params.get("access_token");
+    notice("This recovery link is invalid or expired. Request a new one.", true);
+    return "";
+}
+
+let recovery = readRecovery();
+if (recovery) {
+    el("signin").hidden = true;
+    el("reset").hidden = false;
+    el("new-password").focus();
+}
+el("reset").onsubmit = async event => {
+    event.preventDefault();
+    const password = el("new-password").value;
+    if (!recovery) return notice("Open a fresh password reset link.", true);
+    if (password !== el("repeat-password").value) return notice("The passwords do not match.", true);
+    const button = event.target.querySelector("button");
+    button.disabled = true;
+    notice("Saving…");
+    try {
+        await api("password", {token:recovery, password});
+        recovery = "";
+        el("reset").reset();
+        el("reset").hidden = true;
+        el("signin").hidden = false;
+        notice("Password saved. Sign in with your new Meadow Haven password.");
+        el("email").focus();
+    } catch (error) { notice(error.message, true); }
+    finally { button.disabled = false; }
+};
+window.addEventListener("pagehide", () => {
+    recovery = "";
+    el("reset").reset();
+    el("reset").hidden = true;
+    el("signin").hidden = false;
+    session(false);
+});
+window.addEventListener("pageshow", () => {
+    if (!recovery) refresh().catch(() => {});
+});
