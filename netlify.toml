@@ -26,7 +26,7 @@
 [[redirects]]
   from = "/owner"
   to = "/Owner/index.html"
-  status = 302
+  status = 200
   force = true
 
 [[redirects]]
