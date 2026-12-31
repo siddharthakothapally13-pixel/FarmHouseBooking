@@ -1,5 +1,5 @@
 const { randomBytes, timingSafeEqual, createHash } = require("node:crypto");
-const { change, list } = require("./store");
+const { change, list, activeHolds } = require("./store");
 const { limiter } = require("./transport");
 const allow = limiter(6, 600000);
 const sessions = new Map();
@@ -38,7 +38,7 @@ module.exports = async function owner(req, res, route, parse, send) {
         return send(res, 200, {});
     }
     if (!sessions.has(token)) return reply(401, "Please sign in.");
-    if (route === "list" && req.method === "GET") return send(res, 200, { bookings: list() });
+    if (route === "list" && req.method === "GET") return send(res, 200, { bookings: list(), holds:activeHolds(), serverTime:new Date().toISOString() });
     if (route === "change" && req.method === "POST") {
         const body = await parse(req).catch(() => null);
         if (typeof body?.id !== "string" || !["cancel","decline","confirm"].includes(body.action)) {

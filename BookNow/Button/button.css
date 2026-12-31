@@ -99,3 +99,8 @@
 #stay-summary:not(:empty) { background:#f1f4e9; color:var(--forest); padding:14px; border-radius:12px; font-weight:600 }
 .form-panel, .form-grid, .form-field { min-width:0 }
 .form-field select { max-width:100% }
+.hold-panel { border:1px solid #adc3b1; border-radius:16px; padding:18px; background:#f5f8f3; color:var(--forest) }
+.hold-panel strong { font-size:1.15rem; font-variant-numeric:tabular-nums }
+.hold-panel p { margin:8px 0 14px; line-height:1.5 }
+#hold { background:var(--forest); color:white; cursor:pointer }
+#hold:disabled { opacity:.55; cursor:default }

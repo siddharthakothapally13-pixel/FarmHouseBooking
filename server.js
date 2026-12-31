@@ -1,6 +1,6 @@
 const { validateBooking, dateRange } = require("./rules");
 const { listen, limiter } = require("./transport");
-const { submit, occupied } = require("./store");
+const { submit, occupied, hold, release } = require("./store");
 const allowRequest = limiter(240, 60000);
 const allowBooking = limiter(10, 600000);
 const fs = require("node:fs/promises");
@@ -121,8 +121,8 @@ async function handleApiRequest(request, response, url) {
         return true;
     }
 
-    if (request.method === "POST" && url.pathname === "/api/bookings") {
-        if (!allowBooking(request, response)) {
+    if (request.method === "POST" && ["/api/bookings","/api/holds","/api/holds/release"].includes(url.pathname)) {
+        if (url.pathname !== "/api/holds/release" && !allowBooking(request, response)) {
             sendJson(response, 429, { error: "Too many requests. Please try again later." });
             return true;
         }
@@ -137,6 +137,23 @@ async function handleApiRequest(request, response, url) {
             sendJson(response, error instanceof RangeError ? 413 : 400, { error: "Invalid or oversized JSON." });
             return true;
         }
+        if (url.pathname === "/api/holds/release") {
+            if (typeof payload?.token === "string") release(payload.token);
+            sendJson(response,200,{ok:true});
+            return true;
+        }
+        if (url.pathname === "/api/holds") {
+            const range = dateRange(payload);
+            const held = range && hold(range);
+            sendJson(response,held ? 201 : range ? 409 : 400,held || {error:"Check dates and availability."});
+            return true;
+        }
+        const holdToken = payload?.holdToken;
+        if (holdToken !== undefined && (typeof holdToken !== "string" || !holdToken)) {
+            sendJson(response,400,{error:"Invalid hold."});
+            return true;
+        }
+        if (holdToken) delete payload.holdToken;
         const { isValid, message, booking } = await validateBooking(payload);
 
         if (!isValid) {
@@ -144,9 +161,9 @@ async function handleApiRequest(request, response, url) {
             return true;
         }
 
-        const result = submit(booking);
+        const result = submit(booking,holdToken);
         if (!result) {
-            sendJson(response, 409, { error: "This stay is booked. Try another date or property." });
+            sendJson(response, 409, { error: "Hold expired or dates unavailable. Check availability again." });
         } else {
             sendJson(response, 201, { booking: result });
         }

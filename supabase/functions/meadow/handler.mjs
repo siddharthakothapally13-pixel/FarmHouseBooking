@@ -1,6 +1,7 @@
 import { createHmac, createCipheriv, createDecipheriv, randomBytes, randomUUID } from "node:crypto";
 import { Buffer } from "node:buffer";
 import { validateBooking, dateRange } from "../../../rules.mjs";
+const validToken = value => typeof value === "string" && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(value);
 function reply(status, data, cookie) {
     const headers = { "Cache-Control":"private, no-store", "X-Content-Type-Options":"nosniff" };
     if (cookie !== undefined) headers["x-meadow-cookie"] =
@@ -59,13 +60,15 @@ async function handle(req, context) {
         if (route === "owner/list") {
             if (!token) return denied();
             const bookings = [];
+            let holds = [];
             for (let offset = 0; ; offset += 100) {
                 const result = await rpc("list",{offset},token);
                 if (result.error) return denied();
+                if (!offset) holds = result.holds || [];
                 bookings.push(...result.bookings.map(row => open(derive("guests"),row)));
                 if (result.bookings.length < 100) break;
             }
-            return reply(200,{bookings});
+            return reply(200,{bookings,holds,serverTime:new Date().toISOString()});
         }
         return reply(404,{error:"Unknown endpoint."});
     }
@@ -76,7 +79,7 @@ async function handle(req, context) {
         if (token) await upstream("/auth/v1/logout?scope=local",{},token);
         return reply(200,{},"");
     }
-    if (["owner/login","bookings"].includes(route)) {
+    if (["owner/login","bookings","holds"].includes(route)) {
         const client = derive("limit:" + route + ":" + context.ip).toString("hex");
         if (!(await rpc("limit",{client})).allowed) return reply(429,{error:"Too many attempts. Try again in ten minutes."});
     }
@@ -100,12 +103,26 @@ async function handle(req, context) {
         if (data.error === "forbidden") return denied();
         return data.error ? conflict() : reply(200,data);
     }
+    if (route === "holds") {
+        const range = dateRange(body);
+        if (!range) return reply(400,{error:"Check the dates and minimum stay."});
+        const held = await rpc("hold",{stay:range.stay.title,arrival:range.checkIn,departure:range.checkOut});
+        return held.error ? conflict() : reply(201,held);
+    }
+    if (route === "holds/release") {
+        if (!validToken(body?.token)) return reply(400,{error:"Invalid hold."});
+        return reply(200,await rpc("release",{token:body.token}));
+    }
     if (route !== "bookings") return reply(404,{error:"Unknown endpoint."});
+    const holdToken = body?.holdToken;
+    if (holdToken !== undefined && !validToken(holdToken)) return reply(400,{error:"Invalid hold."});
+    if (holdToken) delete body.holdToken;
     const result = validateBooking(body);
     if (!result.isValid) return reply(400,{error:result.message});
     const {stayType:stay, checkIn:arrival, checkOut:departure, ...info} = result.booking;
     const id = "MH-" + randomUUID();
-    const data = await rpc("submit",{id,stay,arrival,departure,details:seal(derive("guests"),id,info)});
+    const data = await rpc("submit",{token:holdToken,id,stay,arrival,departure,details:seal(derive("guests"),id,info)});
+    if (data.error === "expired") return reply(409,{error:"Your hold expired. Please check availability again."});
     return data.error ? conflict() : reply(201,data);
 }
 

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Booking Form | Meadow Haven</title>
     <link rel="stylesheet" href="../../shared.css">
-    <link rel="stylesheet" href="button.css">
+    <link rel="stylesheet" href="button.css?v=2">
 </head>
 <body class="page-form">
     <header class="site-header">
@@ -30,7 +30,7 @@
             <div>
                 <span class="eyebrow">Booking form</span>
                 <h2 class="section-title">Check dates and request a stay.</h2>
-                <p class="section-copy">Send a request and save your reference number. Your stay is pending confirmation.</p>
+                <p class="section-copy">Hold your dates, fill in your details and save your request number.</p>
                 <div class="chip-row">
                     <span class="chip">Instant request reference</span>
                     <span class="chip">Live date check</span>
@@ -80,6 +80,11 @@
                     </div>
 
                     <p id="stay-summary" class="inline-note" aria-live="polite"></p>
+                    <div class="hold-panel">
+                        <strong id="hold-title">Hold your dates for 10 minutes</strong>
+                        <p id="hold-copy">Choose a stay and dates first. Once you submit, the host has 24 hours to confirm.</p>
+                        <button class="button" type="button" id="hold" disabled>Hold these dates</button>
+                    </div>
                     <div class="form-field">
                         <label for="guest-name">Full name</label>
                         <input id="guest-name" name="guest-name" maxlength="100" placeholder="Your full name" type="text" required>
@@ -114,6 +119,6 @@
         </div>
     </footer>
 
-    <script src="button.js"></script>
+    <script src="button.js?v=2"></script>
 </body>
 </html>

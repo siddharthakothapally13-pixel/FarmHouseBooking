@@ -67,19 +67,50 @@ function transaction(work) {
     }
 }
 
-function occupied(stay, arrival, departure) {
-    return db.prepare(`SELECT 1 FROM bookings WHERE status='confirmed'
-        AND stay=? AND arrival < ? AND departure > ? LIMIT 1`).get(stay, departure, arrival);
+db.exec(`CREATE TABLE IF NOT EXISTS holds (
+    token TEXT PRIMARY KEY, stay TEXT, arrival TEXT, departure TEXT, expires_at TEXT
+)`);
+const nowISO = () => new Date().toISOString();
+const deadline = created => new Date(Date.parse(created) + 86400000).toISOString();
+function occupied(stay, arrival, departure, ignoreId = "", token = "") {
+    const now = nowISO();
+    return db.prepare(`SELECT 1 FROM bookings WHERE id<>? AND
+        (status='confirmed' OR (status='pending' AND created>?))
+        AND stay=? AND arrival < ? AND departure > ?
+        UNION ALL SELECT 1 FROM holds WHERE token<>? AND expires_at>?
+        AND stay=? AND arrival < ? AND departure > ? LIMIT 1`)
+        .get(ignoreId,new Date(Date.now()-86400000).toISOString(),stay,departure,arrival,
+             token,now,stay,departure,arrival);
+}
+function hold({stay,checkIn,checkOut}) {
+    return transaction(() => {
+        db.prepare("DELETE FROM holds WHERE expires_at<=?").run(nowISO());
+        if (occupied(stay.title,checkIn,checkOut)) return null;
+        const token = crypto.randomUUID();
+        const expiresAt = new Date(Date.now()+600000).toISOString();
+        db.prepare("INSERT INTO holds VALUES(?,?,?,?,?)").run(token,stay.title,checkIn,checkOut,expiresAt);
+        return {token,expiresAt,serverTime:nowISO()};
+    });
+}
+function release(token) {
+    db.prepare("DELETE FROM holds WHERE token=?").run(token);
+}
+function activeHolds() {
+    return db.prepare("SELECT stay,arrival,departure,expires_at FROM holds WHERE expires_at>?").all(nowISO());
 }
 
-function submit({ stayType, checkIn, checkOut, ...details }) {
+function submit({ stayType, checkIn, checkOut, ...details }, token = "") {
     return transaction(() => {
-        if (occupied(stayType, checkIn, checkOut)) return null;
+        if (token && !db.prepare(`SELECT 1 FROM holds WHERE token=? AND stay=? AND arrival=? AND departure=? AND expires_at>?`)
+            .get(token,stayType,checkIn,checkOut,nowISO())) return null;
+        if (occupied(stayType, checkIn, checkOut, "", token)) return null;
+        if (token) release(token);
+        const created = nowISO();
         const id = "MH-" + crypto.randomUUID();
         db.prepare(`INSERT INTO bookings(id,stay,arrival,departure,created,details)
             VALUES(?,?,?,?,?,?)`).run(id, stayType, checkIn, checkOut,
-                new Date().toISOString(), seal(id, details));
-        return { id, status: "pending" };
+                created, seal(id, details));
+        return { id, status: "pending", expiresAt:deadline(created) };
     });
 }
 
@@ -87,11 +118,12 @@ function change(id, action) {
     return transaction(() => {
         const row = db.prepare("SELECT * FROM bookings WHERE id=?").get(id);
         if (!row) throw Error("Unknown reference.");
+        if (row.status === "pending" && deadline(row.created) <= nowISO()) throw Error("Request expired.");
         const next = { confirm: "confirmed", decline: "declined", cancel: "cancelled" }[action];
         if (row.status !== (action === "cancel" ? "confirmed" : "pending")) {
             throw Error("This action is unavailable for the current status.");
         }
-        if (action === "confirm" && occupied(row.stay, row.arrival, row.departure)) {
+        if (action === "confirm" && occupied(row.stay, row.arrival, row.departure, row.id)) {
             throw Error("Dates already confirmed for another guest.");
         }
         db.prepare("UPDATE bookings SET status=? WHERE id=?").run(next, id);
@@ -101,15 +133,21 @@ function change(id, action) {
 
 function list() {
     return db.prepare("SELECT * FROM bookings ORDER BY created DESC").all()
-        .map(({ details, ...row }) => ({ ...row, ...open(row.id, details) }));
+         .map(({ details, ...row }) => {
+            if (row.status === "pending") {
+                row.expires_at = deadline(row.created);
+                if (row.expires_at <= nowISO()) row.status = "expired";
+            }
+            return { ...row, ...open(row.id, details) };
+        });
 }
 
-module.exports = { submit, occupied, list, change };
+module.exports = { submit, occupied, list, change, hold, release, activeHolds };
 if (require.main === module) {
     const [, , action, id] = process.argv;
     try {
         if (action === "list") {
-            console.table(db.prepare("SELECT id,stay,arrival,departure,status FROM bookings ORDER BY created DESC").all());
+            console.table(list().map(({id,stay,arrival,departure,status}) => ({id,stay,arrival,departure,status})));
         } else if (action === "show") {
             const row = db.prepare("SELECT * FROM bookings WHERE id=?").get(id);
             if (!row) throw Error("Unknown reference.");

@@ -7,7 +7,7 @@
   <title>Owner desk · Meadow Haven</title>
   <link href="/shared.css" rel="stylesheet">
   <link href="/Owner/desk.css" rel="stylesheet">
-  <script src="/Owner/desk.js?v=2" defer></script>
+  <script src="/Owner/desk.js?v=3" defer></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -37,10 +37,11 @@
   </section>
   <section id="desk" hidden>
     <div class="row"><div><span class="eyebrow">Owner desk</span><h1>Reservations</h1></div><button id="refresh">Refresh</button></div>
+    <div id="holds"></div>
     <div id="counts" class="row"></div>
     <div class="row controls">
       <input type="search" id="search" placeholder="Search guest, stay or reference" aria-label="Search reservations">
-      <select id="filter" aria-label="Filter by status"><option value="">All statuses</option><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="declined">Declined</option><option value="cancelled">Cancelled</option></select>
+      <select id="filter" aria-label="Filter by status"><option value="">All statuses</option><option value="expired">Expired</option><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="declined">Declined</option><option value="cancelled">Cancelled</option></select>
     </div>
     <div id="records"></div>
   </section>

@@ -50,17 +50,10 @@ test("private storage, owner decisions, overlaps and adjacent dates", async t =>
     const { start, stop, run, post, get, dir, env } = setup(t);
     await start();
     const results = await Promise.all([post(), post()]);
-    const ids = [];
-    for (const response of results) {
-        assert.equal(response.status, 201);
-        const { booking } = await response.json();
-        assert.deepEqual(Object.keys(booking), ["id", "status"]);
-        ids.push(booking.id);
-    }
-    assert.notEqual(ids[0], ids[1]);
+    assert.deepEqual(results.map(r=>r.status).sort(),[201,409]);
+    const ids = [(await results.find(r=>r.status===201).json()).booking.id];
     assert.equal(run("confirm", ids[0]).status, 0);
-    assert.equal(run("confirm", ids[1]).status, 1);
-    assert.equal(run("decline", ids[1]).status, 0);
+    assert.equal(run("confirm", ids[0]).status, 1);
     await start();
     assert.equal((await post()).status, 409);
     assert.equal((await post({checkIn:"2099-05-12", checkOut:"2099-05-14"})).status, 201);
@@ -115,7 +108,7 @@ test("owner access, availability and session revocation", async t => {
     const { booking } = await (await post()).json();
     const url = (await get("/api/health")).url.replace("health","owner/");
     const dates = "/api/availability?stayType=Palm%20Grove%20Cottage&checkIn=2099-05-10&checkOut=2099-05-12";
-    assert.equal((await (await get(dates)).json()).available, true);
+    assert.equal((await (await get(dates)).json()).available, false);
     let cookie = "";
     const call = (route, data) => fetch(url + route, {
         method: data ? "POST" : "GET", headers: { cookie, "Content-Type":"application/json" }, body: JSON.stringify(data)
@@ -130,4 +123,44 @@ test("owner access, availability and session revocation", async t => {
     assert.equal((await (await get(dates)).json()).available, false);
     assert.equal((await call("logout", {})).status, 200);
     assert.equal((await call("list")).status, 401);
+});
+
+test("exclusive holds, release, token binding and conversion to a time-limited request", async t => {
+    const {start,get,post,run} = setup(t);
+    await start();
+    const url = (await get("/api/health")).url.replace("health","holds");
+    const dates = {stayType:"Palm Grove Cottage",checkIn:"2099-05-10",checkOut:"2099-05-12"};
+    const send = (path="",data=dates) => fetch(url+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+    const results = await Promise.all([send(),send(),send()]);
+    assert.deepEqual(results.map(r=>r.status).sort(),[201,409,409]);
+    const held = await results.find(r=>r.status===201).json();
+    assert.equal(Date.parse(held.expiresAt)-Date.parse(held.serverTime),600000);
+    assert.equal((await post()).status,409);
+    assert.equal((await post({holdToken:held.token,checkOut:"2099-05-14"})).status,409);
+    assert.equal((await send("/release",{token:held.token})).status,200);
+    assert.equal((await post({holdToken:held.token})).status,409);
+    const {token} = await (await send()).json();
+    const {booking} = await (await post({holdToken:token})).json();
+    assert.ok(Math.abs(Date.parse(booking.expiresAt)-Date.now()-86400000)<10000);
+    assert.equal((await post({holdToken:token})).status,409);
+    assert.equal(run("decline",booking.id).status,0);
+    assert.equal((await send()).status,201);
+});
+
+test("expired holds and pending requests immediately release inventory", async t => {
+    const {DatabaseSync} = require("node:sqlite");
+    const {start,get,post,dir,run} = setup(t);
+    await start();
+    const db = new DatabaseSync(path.join(dir,"requests.sqlite"));
+    t.after(()=>db.close());
+    const url = (await get("/api/health")).url.replace("health","holds");
+    const res = await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({stayType:"Palm Grove Cottage",checkIn:"2099-05-10",checkOut:"2099-05-12"})});
+    const {token} = await res.json();
+    db.exec("update holds set expires_at='2000-01-01T00:00:00.000Z'");
+    assert.equal((await post({holdToken:token})).status,409);
+    const {booking} = await (await post()).json();
+    db.exec("update bookings set created='2000-01-01T00:00:00.000Z'");
+    assert.equal(run("confirm",booking.id).status,1);
+    assert.equal((await post()).status,201);
 });
